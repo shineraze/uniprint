@@ -1,11 +1,23 @@
 package ru.uniprint;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class PrintService {
-    public static List<String> history = new ArrayList<>();
+    private final OrderRepository repository;
 
+    public PrintService() {
+        this(new InMemoryOrderRepository());
+    }
+
+    public PrintService(OrderRepository repository) {
+        this.repository = Objects.requireNonNull(repository);
+    }
+
+    /**
+     * @return OK: followed by the amount in rubles, after a successful save
+     * @throws IllegalArgumentException if the order is invalid
+     */
     public String submit(
             String type,
             int pages,
@@ -14,21 +26,22 @@ public class PrintService {
             boolean delivery) {
         PrintOrder order = PrintOrder.from(type, pages, customer, urgent, delivery);
         String total = order.total().toPlainString();
-        history.add(type + ";" + pages + ";" + customer + ";" + total);
-
-        System.out.println("Order created");
-        System.out.println("Price: " + total);
-
+        repository.save(order);
         return "OK:" + total;
     }
 
+    public List<PrintOrder> history() {
+        return repository.findAll();
+    }
+
     public void printReport() {
-        for (String order : history) {
-            System.out.println(order);
+        for (PrintOrder order : history()) {
+            System.out.printf("%s;%d;%s;%s%n", order.type(), order.pages(),
+                    order.customer(), order.total().toPlainString());
         }
     }
 
     public void clearHistory() {
-        history.clear();
+        repository.clear();
     }
 }

@@ -5,8 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class PrintServiceTest {
@@ -15,7 +13,6 @@ class PrintServiceTest {
     @BeforeEach
     void setUp() {
         service = new PrintService();
-        service.clearHistory();
     }
 
     @Test
@@ -63,12 +60,12 @@ class PrintServiceTest {
     })
     void rejectsWithoutSaving(String type, int pages, String customer) {
         service.submit("BW", 1, "STAFF", false, false);
-        var before = List.copyOf(PrintService.history);
+        var before = service.history();
 
         assertAll(
                 () -> assertThrows(IllegalArgumentException.class,
                         () -> service.submit(type, pages, customer, false, false)),
-                () -> assertEquals(before, PrintService.history)
+                () -> assertEquals(before, service.history())
         );
     }
 
@@ -76,25 +73,56 @@ class PrintServiceTest {
     void independentHistories() {
         PrintService other = new PrintService();
         service.submit("BW", 10, "STAFF", false, false);
+        assertTrue(other.history().isEmpty());
+        other.submit("COLOR", 1, "STAFF", false, false);
         other.clearHistory();
-        assertEquals(1, PrintService.history.size());
+        assertTrue(other.history().isEmpty());
+        assertEquals(1, service.history().size());
     }
 
     @Test
     void saveFailureIsReported() {
-        var original = PrintService.history;
-        try {
-            PrintService.history = List.of();
-            assertThrows(UnsupportedOperationException.class,
-                    () -> service.submit("BW", 10, "STAFF", false, false));
-        } finally {
-            PrintService.history = original;
-        }
+        var failure = new IllegalStateException("Storage unavailable");
+        var failingService = new PrintService(new InMemoryOrderRepository() {
+            @Override
+            public void save(PrintOrder order) {
+                throw failure;
+            }
+        });
+
+        var thrown = assertThrows(IllegalStateException.class,
+                () -> failingService.submit("BW", 10, "STAFF", false, false));
+        assertSame(failure, thrown);
+        assertTrue(failingService.history().isEmpty());
+    }
+
+    @Test
+    void historyPreservesOptionsAndOrder() {
+        service.submit("COLOR", 10, "STUDENT", true, false);
+        service.submit("BW", 2, "STAFF", false, true);
+
+        var history = service.history();
+        assertEquals(2, history.size());
+        assertEquals(new PrintOrder(PrintOrder.PrintType.COLOR, 10, PrintOrder.Customer.STUDENT,
+                true, false), history.get(0));
+        assertEquals(new PrintOrder(PrintOrder.PrintType.BW, 2, PrintOrder.Customer.STAFF,
+                false, true), history.get(1));
+    }
+
+    @Test
+    void historyIsAnImmutableSnapshot() {
+        service.submit("BW", 1, "STAFF", false, false);
+        var snapshot = service.history();
+        assertThrows(UnsupportedOperationException.class, snapshot::clear);
+        service.clearHistory();
+        assertTrue(service.history().isEmpty());
+        assertEquals(1, snapshot.size());
     }
 
     private void assertAmount(double expected, String result) {
         assertTrue(result.startsWith("OK:"));
         assertEquals(expected, Double.parseDouble(result.substring(3)), 0.000001);
-        assertEquals(1, PrintService.history.size());
+        assertEquals(1, service.history().size());
+        assertEquals(expected, service.history().get(0).total().doubleValue(), 0.000001);
     }
 }
