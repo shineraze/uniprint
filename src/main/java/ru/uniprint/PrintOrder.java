@@ -17,7 +17,7 @@ public record PrintOrder(PrintType type, int pages, Customer customer, boolean u
     }
 
     public enum Customer {
-        STAFF(0), STUDENT(10);
+        STAFF(0), STUDENT(10), TEACHER(15);
 
         private final int discountPercent;
 

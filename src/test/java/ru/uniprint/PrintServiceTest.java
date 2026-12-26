@@ -119,6 +119,16 @@ class PrintServiceTest {
         assertEquals(1, snapshot.size());
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "BW,     1, false, false,   4.25",
+            "COLOR, 10, true,  true,  427.50"
+    })
+    void teacherDiscountOnlyOnPrinting(String type, int pages, boolean urgent, boolean delivery, double expected) {
+        assertAmount(expected, service.submit(type, pages, "TEACHER", urgent, delivery));
+        assertEquals("TEACHER", service.history().get(0).customer().name());
+    }
+
     private void assertAmount(double expected, String result) {
         assertTrue(result.startsWith("OK:"));
         assertEquals(expected, Double.parseDouble(result.substring(3)), 0.000001);
