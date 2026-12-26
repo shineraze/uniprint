@@ -12,44 +12,35 @@ public class PrintService {
             String customer,
             boolean urgent,
             boolean delivery) {
-        try {
-            double total = 0;
-
-            if (type.equals("BW")) {
-                total = pages * 5;
-                if (customer.equals("STUDENT")) {
-                    total = total - total * 0.1;
-                }
-                if (urgent) {
-                    total += 100;
-                }
-                if (delivery) {
-                    total += 200;
-                }
-            } else {
-                total = pages * 15;
-                if (urgent) {
-                    total += 100;
-                }
-                if (customer.equals("STUDENT")) {
-                    total = total - total * 0.1;
-                }
-                if (delivery) {
-                    total += 200;
-                }
-            }
-
-            String order = type + ";" + pages
-                    + ";" + customer + ";" + total;
-            history.add(order);
-
-            System.out.println("Order created");
-            System.out.println("Price: " + total);
-
-            return "OK:" + total;
-        } catch (Exception e) {
-            return "OK";
+        if (pages < 1 || pages > 500) {
+            throw new IllegalArgumentException("Expected 1 to 500 pages");
         }
+        if (!"BW".equals(type) && !"COLOR".equals(type)) {
+            throw new IllegalArgumentException("Unknown print type: " + type);
+        }
+        if (!"STAFF".equals(customer) && !"STUDENT".equals(customer)) {
+            throw new IllegalArgumentException("Unknown customer: " + customer);
+        }
+
+        double total = pages * ("BW".equals(type) ? 5 : 15);
+        if ("STUDENT".equals(customer)) {
+            total -= total * 0.1;
+        }
+        if (urgent) {
+            total += 100;
+        }
+        if (delivery) {
+            total += 200;
+        }
+
+        String order = type + ";" + pages
+                + ";" + customer + ";" + total;
+        history.add(order);
+
+        System.out.println("Order created");
+        System.out.println("Price: " + total);
+
+        return "OK:" + total;
     }
 
     public void printReport() {
