@@ -1,7 +1,5 @@
 package ru.uniprint;
 
-import java.math.BigDecimal;
-
 public record PrintOrder(PrintType type, int pages, Customer customer, boolean urgent, boolean delivery) {
     private static final int URGENCY_FEE = 100;
     private static final int DELIVERY_FEE = 200;
@@ -40,10 +38,16 @@ public record PrintOrder(PrintType type, int pages, Customer customer, boolean u
                 customer == null ? null : Customer.valueOf(customer), urgent, delivery);
     }
 
-    public BigDecimal total() {
-        long printingRubles = (long) pages * type.rublesPerPage;
-        long discountedKopecks = printingRubles * (100 - customer.discountPercent);
-        int fees = (urgent ? URGENCY_FEE : 0) + (delivery ? DELIVERY_FEE : 0);
-        return BigDecimal.valueOf(discountedKopecks, 2).add(BigDecimal.valueOf(fees));
+    public double total() {
+        double total = pages * type.rublesPerPage;
+        total -= total * customer.discountPercent / 100.0;
+
+        if (urgent) {
+            total += URGENCY_FEE;
+        }
+        if (delivery) {
+            total += DELIVERY_FEE;
+        }
+        return total;
     }
 }

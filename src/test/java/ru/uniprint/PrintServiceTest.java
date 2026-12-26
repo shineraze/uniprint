@@ -133,6 +133,6 @@ class PrintServiceTest {
         assertTrue(result.startsWith("OK:"));
         assertEquals(expected, Double.parseDouble(result.substring(3)), 0.000001);
         assertEquals(1, service.history().size());
-        assertEquals(expected, service.history().get(0).total().doubleValue(), 0.000001);
+        assertEquals(expected, service.history().get(0).total(), 0.000001);
     }
 }
