@@ -12,30 +12,9 @@ public class PrintService {
             String customer,
             boolean urgent,
             boolean delivery) {
-        if (pages < 1 || pages > 500) {
-            throw new IllegalArgumentException("Expected 1 to 500 pages");
-        }
-        if (!"BW".equals(type) && !"COLOR".equals(type)) {
-            throw new IllegalArgumentException("Unknown print type: " + type);
-        }
-        if (!"STAFF".equals(customer) && !"STUDENT".equals(customer)) {
-            throw new IllegalArgumentException("Unknown customer: " + customer);
-        }
-
-        double total = pages * ("BW".equals(type) ? 5 : 15);
-        if ("STUDENT".equals(customer)) {
-            total -= total * 0.1;
-        }
-        if (urgent) {
-            total += 100;
-        }
-        if (delivery) {
-            total += 200;
-        }
-
-        String order = type + ";" + pages
-                + ";" + customer + ";" + total;
-        history.add(order);
+        PrintOrder order = PrintOrder.from(type, pages, customer, urgent, delivery);
+        String total = order.total().toPlainString();
+        history.add(type + ";" + pages + ";" + customer + ";" + total);
 
         System.out.println("Order created");
         System.out.println("Price: " + total);
